@@ -1,0 +1,17 @@
+# Credentials
+sh1107_u8g2_test/config.h
+
+# Compiled binaries and temporary files
+build/
+bin/
+*.hex
+*.bin
+*.elf
+
+# IDE files
+.vscode/
+.idea/
+.DS_Store
+
+# GGShield cache
+.cache_ggshield

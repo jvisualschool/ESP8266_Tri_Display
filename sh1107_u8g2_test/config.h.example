@@ -1,0 +1,15 @@
+#ifndef CONFIG_H
+#define CONFIG_H
+
+// Wi-Fi 설정
+const char* ssid = "YOUR_WIFI_SSID";
+const char* password = "YOUR_WIFI_PASSWORD";
+
+// OpenWeatherMap API Key (https://openweathermap.org/)
+const char* weather_api_key = "YOUR_API_KEY";
+
+// 대상 도시 좌표 (예: 서울)
+const float latitude = 37.5665;
+const float longitude = 126.9780;
+
+#endif

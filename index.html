@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ESP8266 Triple OLED Dashboard Preview</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --oled-bg: #000000;
+            --oled-text: #ffffff;
+            --oled-yellow: #ffff00;
+            --oled-cyan: #00ffff;
+            --accent: #38bdf8;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-color);
+            background-image:
+                radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.15) 0, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(56, 189, 248, 0.1) 0, transparent 50%);
+            color: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        header {
+            margin: 30px 0;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2.2rem;
+            margin-bottom: 8px;
+            background: linear-gradient(to right, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        header p {
+            color: #94a3b8;
+            font-size: 1rem;
+        }
+
+        /* Dashboard Container */
+        .dashboard-layout {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(12px);
+            border-radius: 40px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+            margin-bottom: 40px;
+        }
+
+        /* Top Row Screens (1.5" SH1107) */
+        .top-row {
+            display: flex;
+            gap: 15px;
+        }
+
+        /* Bottom Board (NodeMCU with internal OLED) */
+        .bottom-board {
+            width: 320px;
+            height: 160px;
+            background: #1e1e1e;
+            border-radius: 12px;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 2px solid #333;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .board-chip {
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 80px;
+            height: 100px;
+            background: #2a2a2a;
+            border-radius: 4px;
+            border: 1px solid #444;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 40px;
+            font-weight: bold;
+            color: #555;
+        }
+
+
+        /* OLED Screen Component */
+        .oled-screen {
+            background-color: var(--oled-bg);
+            border: 4px solid #111;
+            border-radius: 6px;
+            position: relative;
+            overflow: hidden;
+            font-family: 'Courier New', Courier, monospace;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+        }
+
+        .screen-150 {
+            /* 1.5 inch mockup */
+            width: 150px;
+            height: 150px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .screen-096 {
+            /* 0.96 inch internal mockup */
+            width: 140px;
+            height: 70px;
+            padding: 8px;
+            background-color: var(--oled-bg);
+            border: 2px solid #ffcc00;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Content Styling */
+        .line {
+            margin: 2px 0;
+            font-size: 11px;
+            white-space: nowrap;
+        }
+
+        .dotted-line {
+            border-top: 1px dashed #555;
+            margin: 4px 0;
+        }
+
+        /* Weather Screen (Left) */
+        .weather-temp {
+            font-size: 38px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .temp-unit {
+            font-size: 16px;
+            position: relative;
+            top: -15px;
+            left: 5px;
+        }
+
+        .weather-info {
+            font-size: 13px;
+            line-height: 1.2;
+        }
+
+        /* Clock Screen (Right) */
+        .clock-date {
+            font-size: 14px;
+            margin-bottom: 2px;
+        }
+
+        .clock-seoul {
+            font-size: 18px;
+            margin-top: 8px;
+            font-weight: normal;
+        }
+
+        .clock-main {
+            display: flex;
+            align-items: baseline;
+            margin-top: 5px;
+        }
+
+        .clock-time {
+            font-size: 34px;
+            font-weight: bold;
+        }
+
+        .clock-sec {
+            font-size: 22px;
+            margin-left: 2px;
+            color: #eee;
+        }
+
+        /* Internal Monitor (Bottom) */
+        .monitor-header {
+            color: var(--oled-yellow);
+            font-size: 11px;
+            text-align: center;
+            border-bottom: 1px solid #333;
+            margin-bottom: 4px;
+            padding-bottom: 2px;
+        }
+
+        .monitor-data {
+            color: var(--oled-cyan);
+            font-size: 10px;
+            line-height: 1.3;
+        }
+
+        .footer {
+            max-width: 600px;
+            text-align: center;
+            color: #64748b;
+            font-size: 0.9rem;
+            margin-top: 10px;
+        }
+
+        .btn {
+            display: inline-block;
+            margin-top: 20px;
+            padding: 10px 24px;
+            background: var(--accent);
+            color: #000;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>ESP8266 Triple OLED Display</h1>
+    </header>
+
+    <div class="dashboard-layout">
+        <!-- Top Screens Row -->
+        <div class="top-row">
+            <!-- Weather Screen -->
+            <div class="oled-screen screen-150">
+                <div class="weather-temp">8.8<span class="temp-unit">℃</span></div>
+                <div class="weather-info">
+                    <div class="line">Wind: 5.1 m/s</div>
+                    <div class="line">Feels: 6.0 C</div>
+                    <div class="line">Humidity: 57%</div>
+                    <div class="line">Clear</div>
+                    <div class="dotted-line" style="margin: 6px 0;"></div>
+                    <div class="line" style="font-size: 11px;">Busan 7.9C Jeju 9.7C</div>
+                </div>
+            </div>
+
+            <!-- Clock Screen -->
+            <div class="oled-screen screen-150">
+                <div class="clock-date">2026-03-01</div>
+                <div class="dotted-line"></div>
+                <div class="clock-seoul">SEOUL</div>
+                <div class="clock-main">
+                    <div class="clock-time">22:51</div>
+                    <div class="clock-sec">11</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Board Row -->
+        <div class="bottom-board">
+            <div class="board-chip"></div>
+            <!-- Internal Monitor -->
+            <div class="oled-screen screen-096">
+                <div class="monitor-header">SYSTEM MONITOR</div>
+                <div class="monitor-data">
+                    <div>WiFi RSSI: -58 dBm</div>
+                    <div>IP: 192.168.0.243</div>
+                    <div>Free RAM: 42 KB</div>
+                    <div>Uptime: 00:06:25</div>
+                </div>
+            </div>
+            <div
+                style="position: absolute; right: 20px; width: 40px; height: 30px; background: #333; border-radius: 4px; border: 2px solid #555; display: flex; align-items: center; justify-content: center; font-size: 8px; color: #777;">
+                FLASH</div>
+        </div>
+    </div>
+
+    <div class="footer">
+    </div>
+
+</body>
+
+</html>
